@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SailTrack Viewer — Metis Vela</title>
+
+  <!-- Leaflet (Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- PapaParse (CSV) -->
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js"></script>
+
+  <!-- Plotly (Interactive Charts) -->
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --panel-hover: #1a2642;
+      --border: #24324f;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --success: #22c55e;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand h1 {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, button, .file-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    select:hover, button:hover, .file-btn:hover {
+      background: var(--panel-hover);
+      border-color: var(--accent);
+    }
+
+    .file-btn {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .file-btn:hover {
+      background: var(--accent);
+      color: #0b1120;
+    }
+
+    #fileInput { display: none; }
+
+    main {
+      flex: 1;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--text);
+    }
+
+    .session-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .schema-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-unit {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 3px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    #map {
+      width: 100%;
+      height: 440px;
+      background: #0f172a;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 440px;
+    }
+
+    .chart-box-sm {
+      width: 100%;
+      height: 300px;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .gradient {
+      width: 90px;
+      height: 8px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #3b82f6, #22c55e, #f59e0b, #ef4444);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">MV</div>
+      <div>
+        <h1>SailTrack Viewer</h1>
+        <span>Metis Vela • Client-side telemetry analysis</span>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <select id="repoFileSelect" title="Sessions from GitHub /data folder">
+        <option value="">Loading GitHub /data folder…</option>
+      </select>
+      <label for="fileInput" class="file-btn">Open Local CSV(s)</label>
+      <input type="file" id="fileInput" accept=".csv,text/csv" multiple />
+    </div>
+  </header>
+
+  <main>
+    <div id="dropzone" class="dropzone">
+      Drag &amp; drop one or more SailTrack <strong>.csv</strong> files here — or pick a session from the GitHub dropdown above. Files are processed 100% locally in your browser.
+    </div>
+
+    <div class="session-bar">
+      <div id="sessionStatus">No session loaded yet.</div>
+      <div>
+        <span id="schemaBadge" class="schema-pill" style="display:none;"></span>
+      </div>
+    </div>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Max Speed</div>
+        <div class="stat-value" id="statMaxSpeed">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Moving Speed</div>
+        <div class="stat-value" id="statAvgSpeed">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Distance</div>
+        <div class="stat-value" id="statDistance">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Duration</div>
+        <div class="stat-value" id="statDuration">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Max |Roll / Heel|</div>
+        <div class="stat-value" id="statMaxRoll">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Valid GPS Fixes</div>
+        <div class="stat-value" id="statGpsCount">—</div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <span>GPS Track Map</span>
+          <div class="legend-bar">
+            <span>Slow</span><div class="gradient"></div><span>Fast</span>
+          </div>
+        </div>
+        <div id="map"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span>Speed &amp; Satellites</span>
+          <select id="sessionSelect" style="display:none; padding:4px 8px; font-size:12px;"></select>
+        </div>
+        <div id="speedChart" class="chart-box"></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header"><span>Orientation (Roll / Pitch)</span></div>
+        <div id="imuChart" class="chart-box-sm"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span>Acceleration (aX / aY / aZ)</span></div>
+        <div id="accelChart" class="chart-box-sm"></div>
+      </div>
+    </section>
+
+    <section class="card" id="extraCard" style="display:none;">
+      <div class="card-header"><span>Health / Diagnostics (BattV / TempC / HDOP)</span></div>
+      <div id="extraChart" class="chart-box-sm"></div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIG — Change these if you move or rename the GitHub repository
+    // =========================================================================
+    const GITHUB_OWNER = "metisvela";
+    const GITHUB_REPO  = "sailtrack-viewer";
+    const DATA_FOLDER  = "data";
+
+    // State
+    const sessions = new Map(); // filename -> parsed session object
+    let map, streetLayer, satLayer, trackGroup;
+
+    // =========================================================================
+    // MAP INITIALIZATION
+    // =========================================================================
+    function initMap() {
+      map = L.map("map", { zoomControl: true }).setView([45.685, 10.748], 13);
+
+      streetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      });
+
+      satLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "&copy; Esri" }
+      );
+
+      satLayer.addTo(map);
+      L.control.layers({ "Satellite": satLayer, "Street": streetLayer }).addTo(map);
+      trackGroup = L.featureGroup().addTo(map);
+    }
+
+    // =========================================================================
+    // SCHEMA AUTO-DETECTION & PARSING (Pure JS — easy to move to React later)
+    // =========================================================================
+    function toNum(v) {
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+
+    function formatUtcTime(raw) {
+      if (raw == null || raw === 0) return null;
+      const s = String(Math.floor(raw)).padStart(8, "0");
+      if (s.length < 6) return null;
+      return `${s.slice(0, 2)}:${s.slice(2, 4)}:${s.slice(4, 6)}`;
+    }
+
+    function parseTelemetryCsv(text, filename) {
+      const raw = Papa.parse(text.trim(), { skipEmptyLines: true }).data;
+      if (!raw || raw.length === 0) {
+        throw new Error("Empty CSV file.");
+      }
+
+      // Detect whether first row is a text header
+      const firstRow = raw[0];
+      const hasHeader = firstRow.some((cell) => {
+        const s = String(cell).trim();
+        return s !== "" && isNaN(Number(s));
+      });
+
+      const colCount = firstRow.length;
+      let schema = `Unknown (${colCount} cols)`;
+      let rows = [];
+
+      if (!hasHeader && colCount >= 13) {
+        // Legacy 13-column SailTrack format (matches 20261018_1208.csv)
+        // ts_ms, roll, pitch, yaw, ax, ay, az, lat, lon, speed, course, sats, utc_time
+        schema = "SailTrack Legacy 13-col";
+        rows = raw.map((r) => ({
+          t_ms: toNum(r[0]),
+          roll: toNum(r[1]),
+          pitch: toNum(r[2]),
+          yaw: toNum(r[3]),
+          ax: toNum(r[4]),
+          ay: toNum(r[5]),
+          az: toNum(r[6]),
+          lat: toNum(r[7]),
+          lon: toNum(r[8]),
+          speed: toNum(r[9]),
+          course: toNum(r[10]),
+          sats: toNum(r[11]),
+          utc: formatUtcTime(toNum(r[12])),
+          hdop: null,
+          battV: null,
+          tempC: null
+        }));
+      } else if (!hasHeader && colCount === 6) {
+        // 6-column GPS-only format
+        schema = "SailTrack GPS-Only 6-col";
+        rows = raw.map((r) => ({
+          t_ms: toNum(r[0]),
+          roll: null, pitch: null, yaw: null,
+          ax: null, ay: null, az: null,
+          lat: toNum(r[1]),
+          lon: toNum(r[2]),
+          speed: toNum(r[3]),
+          course: toNum(r[4]),
+          sats: toNum(r[5]),
+          utc: null,
+          hdop: null,
+          battV: null,
+          tempC: null
+        }));
+      } else {
+        // Headered CSV (supports future schema versioning with HDOP, BattV, TempC)
+        const headers = firstRow.map((h) => String(h).trim().toLowerCase());
+        schema = `Headered CSV (${colCount} cols)`;
+        const idx = (names) => headers.findIndex((h) => names.includes(h));
+
+        const iT     = idx(["timestamp_ms", "time_ms", "ts_ms", "time", "timestamp", "ms"]);
+        const iRoll  = idx(["roll", "heel", "roll_deg", "heel_deg"]);
+        const iPitch = idx(["pitch", "pitch_deg"]);
+        const iYaw   = idx(["yaw", "heading", "hdg", "yaw_deg"]);
+        const iAx    = idx(["ax", "accel_x", "accx"]);
+        const iAy    = idx(["ay", "accel_y", "accy"]);
+        const iAz    = idx(["az", "accel_z", "accz"]);
+        const iLat   = idx(["lat", "latitude"]);
+        const iLon   = idx(["lon", "lng", "longitude"]);
+        const iSpd   = idx(["speed", "sog", "speed_kts", "kts"]);
+        const iCrs   = idx(["course", "cog", "course_deg"]);
+        const iSat   = idx(["sats", "satellites", "sat"]);
+        const iUtc   = idx(["utc", "utc_time"]);
+        const iHdop  = idx(["hdop"]);
+        const iBatt  = idx(["battv", "batt_v", "battery", "vbat"]);
+        const iTemp  = idx(["tempc", "temp_c", "temperature", "temp"]);
+
+        rows = raw.slice(1).map((r, i) => ({
+          t_ms: iT >= 0 ? toNum(r[iT]) : i * 1000,
+          roll: iRoll >= 0 ? toNum(r[iRoll]) : null,
+          pitch: iPitch >= 0 ? toNum(r[iPitch]) : null,
+          yaw: iYaw >= 0 ? toNum(r[iYaw]) : null,
+          ax: iAx >= 0 ? toNum(r[iAx]) : null,
+          ay: iAy >= 0 ? toNum(r[iAy]) : null,
+          az: iAz >= 0 ? toNum(r[iAz]) : null,
+          lat: iLat >= 0 ? toNum(r[iLat]) : null,
+          lon: iLon >= 0 ? toNum(r[iLon]) : null,
+          speed: iSpd >= 0 ? toNum(r[iSpd]) : null,
+          course: iCrs >= 0 ? toNum(r[iCrs]) : null,
+          sats: iSat >= 0 ? toNum(r[iSat]) : null,
+          utc: iUtc >= 0 ? String(r[iUtc]) : null,
+          hdop: iHdop >= 0 ? toNum(r[iHdop]) : null,
+          battV: iBatt >= 0 ? toNum(r[iBatt]) : null,
+          tempC: iTemp >= 0 ? toNum(r[iTemp]) : null
+        }));
+      }
+
+      // Filter completely broken rows
+      rows = rows.filter((r) => r.t_ms !== null);
+      const t0 = rows.length ? rows[0].t_ms : 0;
+      rows.forEach((r) => { r.t_s = (r.t_ms - t0) / 1000; });
+
+      // Compute summary stats
+      const validGps = rows.filter(
+        (r) => r.lat !== null && r.lon !== null && Math.abs(r.lat) > 0.001 && Math.abs(r.lon) > 0.001
+      );
+
+      let distM = 0;
+      for (let i = 1; i < validGps.length; i++) {
+        const d = haversineMeters(
+          validGps[i - 1].lat, validGps[i - 1].lon,
+          validGps[i].lat, validGps[i].lon
+        );
+        if (d < 200) distM += d; // ignore single-sample teleport spikes
+      }
+
+      const speeds = validGps.map((r) => r.speed).filter((s) => s !== null && s >= 0);
+      const maxSpeed = speeds.length ? Math.max(...speeds) : 0;
+      const moving = speeds.filter((s) => s > 0.5);
+      const avgMoving = moving.length ? moving.reduce((a, b) => a + b, 0) / moving.length : 0;
+      const rolls = rows.map((r) => r.roll).filter((v) => v !== null);
+      const maxRoll = rolls.length ? Math.max(...rolls.map(Math.abs)) : null;
+      const durationS = rows.length ? rows[rows.length - 1].t_s : 0;
+
+      return {
+        filename,
+        schema,
+        rows,
+        validGps,
+        stats: {
+          maxSpeed,
+          avgMoving,
+          distKm: distM / 1000,
+          durationS,
+          maxRoll,
+          gpsCount: validGps.length,
+          totalCount: rows.length
+        }
+      };
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function speedColor(speed, maxSpeed) {
+      if (!maxSpeed || maxSpeed <= 0) return "#38bdf8";
+      const t = Math.max(0, Math.min(1, speed / maxSpeed));
+      if (t < 0.33) return "#3b82f6";
+      if (t < 0.66) return "#22c55e";
+      if (t < 0.85) return "#f59e0b";
+      return "#ef4444";
+    }
+
+    function formatDuration(s) {
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = Math.floor(s % 60);
+      return hrs > 0
+        ? `${hrs}h ${String(mins).padStart(2, "0")}m`
+        : `${mins}m ${String(secs).padStart(2, "0")}s`;
+    }
+
+    function renderSession(session) {
+      // Status & stats
+      document.getElementById("sessionStatus").textContent =
+        `Loaded ${session.filename} — ${session.stats.totalCount.toLocaleString()} rows (${session.stats.gpsCount.toLocaleString()} valid GPS fixes)`;
+      const badge = document.getElementById("schemaBadge");
+      badge.textContent = session.schema;
+      badge.style.display = "inline-block";
+
+      document.getElementById("statMaxSpeed").innerHTML = `${session.stats.maxSpeed.toFixed(2)}<span class="stat-unit">kts</span>`;
+      document.getElementById("statAvgSpeed").innerHTML = `${session.stats.avgMoving.toFixed(2)}<span class="stat-unit">kts</span>`;
+      document.getElementById("statDistance").innerHTML = `${session.stats.distKm.toFixed(2)}<span class="stat-unit">km</span>`;
+      document.getElementById("statDuration").textContent = formatDuration(session.stats.durationS);
+      document.getElementById("statMaxRoll").innerHTML =
+        session.stats.maxRoll !== null ? `${session.stats.maxRoll.toFixed(1)}<span class="stat-unit">deg</span>` : "—";
+      document.getElementById("statGpsCount").textContent = session.stats.gpsCount.toLocaleString();
+
+      // Map
+      trackGroup.clearLayers();
+      const gps = session.validGps;
+      if (gps.length > 1) {
+        // Draw colored segments (downsample slightly if huge so browser stays snappy)
+        const step = Math.max(1, Math.floor(gps.length / 2500));
+        for (let i = step; i < gps.length; i += step) {
+          const p1 = gps[i - step];
+          const p2 = gps[i];
+          const spd = p2.speed ?? 0;
+          L.polyline(
+            [[p1.lat, p1.lon], [p2.lat, p2.lon]],
+            { color: speedColor(spd, session.stats.maxSpeed), weight: 3.5, opacity: 0.9 }
+          )
+            .bindTooltip(
+              `<b>${p2.utc || formatDuration(p2.t_s)}</b><br>` +
+              `Speed: ${spd.toFixed(2)} kts<br>` +
+              (p2.roll !== null ? `Roll: ${p2.roll.toFixed(1)}° | Pitch: ${(p2.pitch ?? 0).toFixed(1)}°<br>` : "") +
+              `Sats: ${p2.sats ?? "—"}`,
+              { sticky: true }
+            )
+            .addTo(trackGroup);
+        }
+
+        // Start & End markers
+        L.circleMarker([gps[0].lat, gps[0].lon], { radius: 6, color: "#22c55e", fillOpacity: 1 })
+          .bindTooltip("Start").addTo(trackGroup);
+        L.circleMarker([gps[gps.length - 1].lat, gps[gps.length - 1].lon], { radius: 6, color: "#ef4444", fillOpacity: 1 })
+          .bindTooltip("End").addTo(trackGroup);
+
+        map.fitBounds(trackGroup.getBounds(), { padding: [24, 24] });
+      }
+
+      // Plotly theme
+      const baseLayout = {
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        font: { color: "#cbd5e1", size: 11 },
+        margin: { l: 48, r: 42, t: 18, b: 38 },
+        xaxis: { title: "Elapsed Time (s)", gridcolor: "#1e293b" },
+        legend: { orientation: "h", y: 1.12 }
+      };
+
+      const t = session.rows.map((r) => r.t_s);
+
+      // Speed & Satellites chart
+      Plotly.newPlot("speedChart", [
+        {
+          x: t,
+          y: session.rows.map((r) => r.speed),
+          name: "Speed (kts)",
+          type: "scatter",
+          mode: "lines",
+          line: { color: "#38bdf8", width: 1.8 }
+        },
+        {
+          x: t,
+          y: session.rows.map((r) => r.sats),
+          name: "Satellites",
+          yaxis: "y2",
+          type: "scatter",
+          mode: "lines",
+          line: { color: "#94a3b8", width: 1, dash: "dot" }
+        }
+      ], {
+        ...baseLayout,
+        yaxis: { title: "Speed (kts)", gridcolor: "#1e293b" },
+        yaxis2: { title: "Sats", overlaying: "y", side: "right", showgrid: false }
+      }, { responsive: true });
+
+      // Roll & Pitch chart
+      Plotly.newPlot("imuChart", [
+        { x: t, y: session.rows.map((r) => r.roll), name: "Roll / Heel (°)", type: "scatter", mode: "lines", line: { color: "#f59e0b", width: 1.3 } },
+        { x: t, y: session.rows.map((r) => r.pitch), name: "Pitch (°)", type: "scatter", mode: "lines", line: { color: "#a78bfa", width: 1.3 } }
+      ], {
+        ...baseLayout,
+        yaxis: { title: "Degrees (°)", gridcolor: "#1e293b" }
+      }, { responsive: true });
+
+      // Acceleration chart
+      Plotly.newPlot("accelChart", [
+        { x: t, y: session.rows.map((r) => r.ax), name: "aX", type: "scatter", mode: "lines", line: { color: "#ef4444", width: 1.1 } },
+        { x: t, y: session.rows.map((r) => r.ay), name: "aY", type: "scatter", mode: "lines", line: { color: "#22c55e", width: 1.1 } },
+        { x: t, y: session.rows.map((r) => r.az), name: "aZ", type: "scatter", mode: "lines", line: { color: "#38bdf8", width: 1.1 } }
+      ], {
+        ...baseLayout,
+        yaxis: { title: "Accel", gridcolor: "#1e293b" }
+      }, { responsive: true });
+
+      // Extra diagnostics (only shown if BattV, TempC, or HDOP exist)
+      const hasBatt = session.rows.some((r) => r.battV !== null);
+      const hasTemp = session.rows.some((r) => r.tempC !== null);
+      const hasHdop = session.rows.some((r) => r.hdop !== null);
+      const extraCard = document.getElementById("extraCard");
+
+      if (hasBatt || hasTemp || hasHdop) {
+        extraCard.style.display = "flex";
+        const traces = [];
+        if (hasBatt) traces.push({ x: t, y: session.rows.map((r) => r.battV), name: "BattV (V)", line: { color: "#22c55e" } });
+        if (hasTemp) traces.push({ x: t, y: session.rows.map((r) => r.tempC), name: "TempC (°C)", line: { color: "#f97316" } });
+        if (hasHdop) traces.push({ x: t, y: session.rows.map((r) => r.hdop), name: "HDOP", line: { color: "#38bdf8" } });
+        Plotly.newPlot("extraChart", traces, { ...baseLayout, yaxis: { gridcolor: "#1e293b" } }, { responsive: true });
+      } else {
+        extraCard.style.display = "none";
+      }
+    }
+
+    function addAndSelectSession(text, filename) {
+      try {
+        const session = parseTelemetryCsv(text, filename);
+        sessions.set(filename, session);
+        updateSessionSelect(filename);
+        renderSession(session);
+      } catch (err) {
+        document.getElementById("sessionStatus").textContent = `Error loading ${filename}: ${err.message}`;
+      }
+    }
+
+    function updateSessionSelect(activeName) {
+      const sel = document.getElementById("sessionSelect");
+      if (sessions.size <= 1) {
+        sel.style.display = "none";
+        return;
+      }
+      sel.style.display = "inline-block";
+      sel.innerHTML = "";
+      for (const name of sessions.keys()) {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = name;
+        if (name === activeName) opt.selected = true;
+        sel.appendChild(opt);
+      }
+    }
+
+    // =========================================================================
+    // GITHUB /data FOLDER AUTO-LOADER
+    // =========================================================================
+    async function loadRepoFileList() {
+      const sel = document.getElementById("repoFileSelect");
+      const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${DATA_FOLDER}`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const files = await res.json();
+        const csvs = files.filter((f) => f.type === "file" && f.name.toLowerCase().endsWith(".csv"));
+        if (csvs.length === 0) {
+          sel.innerHTML = `<option value="">No CSVs in /${DATA_FOLDER} yet</option>`;
+          return;
+        }
+        sel.innerHTML = `<option value="">Select session from GitHub (${csvs.length})…</option>`;
+        csvs.forEach((f) => {
+          const opt = document.createElement("option");
+          opt.value = f.download_url;
+          opt.textContent = f.name;
+          sel.appendChild(opt);
+        });
+      } catch (e) {
+        sel.innerHTML = `<option value="">No /${DATA_FOLDER} folder loaded</option>`;
+      }
+    }
+
+    // =========================================================================
+    // EVENT WIRING
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      initMap();
+      loadRepoFileList();
+
+      document.getElementById("repoFileSelect").addEventListener("change", async (e) => {
+        const url = e.target.value;
+        if (!url) return;
+        const name = e.target.options[e.target.selectedIndex].textContent;
+        document.getElementById("sessionStatus").textContent = `Fetching ${name} from GitHub…`;
+        const res = await fetch(url);
+        const text = await res.text();
+        addAndSelectSession(text, name);
+      });
+
+      document.getElementById("sessionSelect").addEventListener("change", (e) => {
+        const s = sessions.get(e.target.value);
+        if (s) renderSession(s);
+      });
+
+      const handleFiles = (fileList) => {
+        Array.from(fileList).forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => addAndSelectSession(ev.target.result, file.name);
+          reader.readAsText(file);
+        });
+      };
+
+      document.getElementById("fileInput").addEventListener("change", (e) => handleFiles(e.target.files));
+
+      const dz = document.getElementById("dropzone");
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dz.classList.remove("dragover");
+        handleFiles(e.dataTransfer.files);
+      });
+    });
+  </script>
+</body>
+</html>
