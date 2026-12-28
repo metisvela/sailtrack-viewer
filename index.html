@@ -118,7 +118,7 @@
       padding: 16px 20px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       max-width: 1600px;
       width: 100%;
       margin: 0 auto;
@@ -127,7 +127,7 @@
     .dropzone {
       border: 2px dashed var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 16px;
       text-align: center;
       color: var(--muted);
       font-size: 13px;
@@ -158,6 +158,61 @@
       color: var(--accent);
       font-weight: 600;
       font-size: 12px;
+    }
+
+    /* Timeline Player Bar */
+    .timeline-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-bar.visible {
+      display: flex;
+    }
+
+    .play-btn {
+      background: var(--accent-dark);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      min-width: 78px;
+      text-align: center;
+    }
+
+    .play-btn:hover {
+      background: var(--accent);
+      color: #0b1120;
+    }
+
+    .mini-btn {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .timeline-slider {
+      flex: 1;
+      min-width: 180px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .timeline-readout {
+      font-size: 12px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-readout span b {
+      color: var(--accent);
     }
 
     .stats-grid {
@@ -194,14 +249,12 @@
       margin-left: 3px;
     }
 
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1.15fr 1fr;
+    /* Movable & Resizable Panel Board */
+    .panels-board {
+      display: flex;
+      flex-wrap: wrap;
       gap: 16px;
-    }
-
-    @media (max-width: 1024px) {
-      .grid-2 { grid-template-columns: 1fr; }
+      align-items: flex-start;
     }
 
     .card {
@@ -211,6 +264,38 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      resize: both;
+      min-width: 300px;
+      min-height: 240px;
+      max-width: 100%;
+    }
+
+    .card.dragging {
+      opacity: 0.5;
+      border-color: var(--accent);
+    }
+
+    .card.drag-over {
+      border: 2px dashed var(--accent);
+    }
+
+    .card-half {
+      width: calc(50% - 8px);
+      height: 440px;
+    }
+
+    .card-half-sm {
+      width: calc(50% - 8px);
+      height: 340px;
+    }
+
+    .card-full {
+      width: 100%;
+      height: 340px;
+    }
+
+    @media (max-width: 1024px) {
+      .card-half, .card-half-sm { width: 100%; }
     }
 
     .card-header {
@@ -221,22 +306,94 @@
       justify-content: space-between;
       font-size: 13px;
       font-weight: 600;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .card-header:active {
+      cursor: grabbing;
+    }
+
+    .card[data-panel="map"] .card-header {
+      cursor: default;
+    }
+
+    .card[data-panel="map"] .card-header:active {
+      cursor: default;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .drag-grip {
+      color: var(--muted);
+      font-size: 14px;
+      letter-spacing: -1px;
     }
 
     #map {
       width: 100%;
-      height: 440px;
+      flex: 1;
       background: #0f172a;
+    }
+
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
     }
 
     .chart-box {
       width: 100%;
-      height: 440px;
+      height: 100%;
     }
 
-    .chart-box-sm {
-      width: 100%;
-      height: 300px;
+    .corner-badge {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+      display: none;
+      white-space: nowrap;
+    }
+
+    .corner-badge.visible {
+      display: block;
+    }
+
+    .window-stats {
+      position: absolute;
+      bottom: 8px;
+      left: 52px;
+      z-index: 20;
+      background: rgba(11, 17, 32, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+      display: none;
+      white-space: nowrap;
+    }
+
+    .window-stats.visible {
+      display: block;
     }
 
     .legend-bar {
@@ -286,10 +443,36 @@
       </div>
     </div>
 
+    <!-- Timeline Slider + Play Button + Markers + Reset Zoom -->
+    <div id="timelineBar" class="timeline-bar">
+      <button id="playBtn" class="play-btn" title="Play/Pause (Space)">▶ Play</button>
+      <input type="range" id="timeSlider" class="timeline-slider" min="0" max="0" value="0" step="1" />
+      <select id="speedSelect" title="Playback speed" style="padding:5px 8px; font-size:12px;">
+        <option value="1" selected>1×</option>
+        <option value="2">2×</option>
+        <option value="5">5×</option>
+        <option value="10">10×</option>
+      </select>
+      <button id="addMarkerBtn" class="mini-btn" title="Drop a maneuver marker at the current time">+ Marker</button>
+      <button id="clearMarkersBtn" class="mini-btn" title="Clear all maneuver markers">Clear</button>
+      <button id="resetZoomBtn" class="mini-btn" title="Reset X-axis zoom on all graphs">Reset Zoom</button>
+      <div class="timeline-readout" id="timelineReadout">
+        <span>t: <b>0s</b></span>
+        <span>Spd: <b>—</b></span>
+        <span>Roll: <b>—</b></span>
+        <span>Pitch: <b>—</b></span>
+        <span>Sats: <b>—</b></span>
+      </div>
+    </div>
+
     <section class="stats-grid">
       <div class="stat-card">
         <div class="stat-label">Max Speed</div>
         <div class="stat-value" id="statMaxSpeed">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Peak 5s Avg Speed</div>
+        <div class="stat-value" id="statPeak5s">—</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Avg Moving Speed</div>
@@ -304,19 +487,16 @@
         <div class="stat-value" id="statDuration">—</div>
       </div>
       <div class="stat-card">
-        <div class="stat-label">Max |Roll / Heel|</div>
-        <div class="stat-value" id="statMaxRoll">—</div>
-      </div>
-      <div class="stat-card">
         <div class="stat-label">Valid GPS Fixes</div>
         <div class="stat-value" id="statGpsCount">—</div>
       </div>
     </section>
 
-    <section class="grid-2">
-      <div class="card">
+    <!-- Map is resizable only (fixed position); other panels are draggable & resizable -->
+    <section id="panelsBoard" class="panels-board">
+      <div class="card card-half" draggable="false" data-panel="map">
         <div class="card-header">
-          <span>GPS Track Map</span>
+          <div class="card-title-wrap"><span>GPS Track Map</span></div>
           <div class="legend-bar">
             <span>Slow</span><div class="gradient"></div><span>Fast</span>
           </div>
@@ -324,30 +504,50 @@
         <div id="map"></div>
       </div>
 
-      <div class="card">
+      <div class="card card-half" draggable="true" data-panel="speed">
         <div class="card-header">
-          <span>Speed &amp; Satellites</span>
+          <div class="card-title-wrap"><span class="drag-grip">⋮⋮</span><span>Speed &amp; Satellites</span></div>
           <select id="sessionSelect" style="display:none; padding:4px 8px; font-size:12px;"></select>
         </div>
-        <div id="speedChart" class="chart-box"></div>
-      </div>
-    </section>
-
-    <section class="grid-2">
-      <div class="card">
-        <div class="card-header"><span>Orientation (Roll / Pitch)</span></div>
-        <div id="imuChart" class="chart-box-sm"></div>
+        <div class="chart-wrap">
+          <div id="speedBadge" class="corner-badge"></div>
+          <div id="speedStats" class="window-stats"></div>
+          <div id="speedChart" class="chart-box"></div>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="card-header"><span>Acceleration (aX / aY / aZ)</span></div>
-        <div id="accelChart" class="chart-box-sm"></div>
+      <div class="card card-half-sm" draggable="true" data-panel="imu">
+        <div class="card-header">
+          <div class="card-title-wrap"><span class="drag-grip">⋮⋮</span><span>Orientation (Roll / Pitch)</span></div>
+        </div>
+        <div class="chart-wrap">
+          <div id="imuBadge" class="corner-badge"></div>
+          <div id="imuStats" class="window-stats"></div>
+          <div id="imuChart" class="chart-box"></div>
+        </div>
       </div>
-    </section>
 
-    <section class="card" id="extraCard" style="display:none;">
-      <div class="card-header"><span>Health / Diagnostics (BattV / TempC / HDOP)</span></div>
-      <div id="extraChart" class="chart-box-sm"></div>
+      <div class="card card-half-sm" draggable="true" data-panel="accel">
+        <div class="card-header">
+          <div class="card-title-wrap"><span class="drag-grip">⋮⋮</span><span>Acceleration (aX / aY / aZ)</span></div>
+        </div>
+        <div class="chart-wrap">
+          <div id="accelBadge" class="corner-badge"></div>
+          <div id="accelStats" class="window-stats"></div>
+          <div id="accelChart" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="card card-full" id="extraCard" draggable="true" data-panel="extra" style="display:none;">
+        <div class="card-header">
+          <div class="card-title-wrap"><span class="drag-grip">⋮⋮</span><span>Health / Diagnostics (BattV / TempC / HDOP)</span></div>
+        </div>
+        <div class="chart-wrap">
+          <div id="extraBadge" class="corner-badge"></div>
+          <div id="extraStats" class="window-stats"></div>
+          <div id="extraChart" class="chart-box"></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -360,8 +560,18 @@
     const DATA_FOLDER  = "data";
 
     // State
-    const sessions = new Map(); // filename -> parsed session object
-    let map, streetLayer, satLayer, trackGroup;
+    const sessions = new Map();
+    let activeSession = null;
+    let map, streetLayer, satLayer, trackGroup, boatMarker;
+    let playRafId = null;
+    let playLastFrameMs = 0;
+    let playTimeS = 0;
+    let currentIdx = 0;
+
+    // Features state
+    let maneuverMarkers = []; // [{ xVal, t_s, label }]
+    let isSyncingZoom = false;
+    let dragCard = null;
 
     // =========================================================================
     // MAP INITIALIZATION
@@ -385,7 +595,85 @@
     }
 
     // =========================================================================
-    // SCHEMA AUTO-DETECTION & PARSING (Pure JS — easy to move to React later)
+    // MOVABLE & RESIZABLE PANELS (Map is resizable only, not movable)
+    // =========================================================================
+    function initPanelDragAndResize() {
+      const board = document.getElementById("panelsBoard");
+      const cards = board.querySelectorAll(".card");
+
+      cards.forEach((card) => {
+        const isMap = card.dataset.panel === "map";
+
+        if (!isMap) {
+          card.addEventListener("dragstart", (e) => {
+            const rect = card.getBoundingClientRect();
+            if (e.clientX > rect.right - 20 && e.clientY > rect.bottom - 20) {
+              e.preventDefault();
+              return;
+            }
+            dragCard = card;
+            card.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+          });
+
+          card.addEventListener("dragend", () => {
+            card.classList.remove("dragging");
+            cards.forEach((c) => c.classList.remove("drag-over"));
+            dragCard = null;
+            if (map) map.invalidateSize();
+            getActiveChartIds().forEach((id) => {
+              const el = document.getElementById(id);
+              if (el && el.data) Plotly.Plots.resize(el);
+            });
+          });
+
+          card.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            if (!dragCard || dragCard === card) return;
+            card.classList.add("drag-over");
+          });
+
+          card.addEventListener("dragleave", () => {
+            card.classList.remove("drag-over");
+          });
+
+          card.addEventListener("drop", (e) => {
+            e.preventDefault();
+            card.classList.remove("drag-over");
+            if (!dragCard || dragCard === card) return;
+
+            const all = Array.from(board.children);
+            const dragIdx = all.indexOf(dragCard);
+            const targetIdx = all.indexOf(card);
+            if (dragIdx < targetIdx) {
+              board.insertBefore(dragCard, card.nextSibling);
+            } else {
+              board.insertBefore(dragCard, card);
+            }
+          });
+        }
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        const ro = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            const card = entry.target;
+            if (card.dataset.panel === "map" && map) {
+              map.invalidateSize();
+            } else {
+              const chartEl = card.querySelector(".chart-box");
+              if (chartEl && chartEl.data) {
+                Plotly.Plots.resize(chartEl);
+              }
+            }
+          }
+        });
+        cards.forEach((c) => ro.observe(c));
+      }
+    }
+
+    // =========================================================================
+    // SCHEMA AUTO-DETECTION & PARSING
     // =========================================================================
     function toNum(v) {
       const n = parseFloat(v);
@@ -411,13 +699,60 @@
       return `${s.slice(0, 2)}:${s.slice(2, 4)}:${s.slice(4, 6)}`;
     }
 
+    // Returns a local-naive ISO string ("YYYY-MM-DD HH:MM:SS") so Plotly
+    // always displays the exact UTC clock digits without timezone shifting.
+    function parseUtcToRefMs(utcStr) {
+      if (!utcStr) return null;
+      const m = String(utcStr).match(/(\d{1,2}):(\d{2}):(\d{2})/);
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      const ss = Number(m[3]);
+      if (hh > 23 || mm > 59 || ss > 59) return null;
+      return new Date(2000, 0, 1, hh, mm, ss, 0).getTime();
+    }
+
+    function refMsToPlotlyStr(ms) {
+      const d = new Date(ms);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+             `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function computePeakRollingSpeed(rows, windowSec = 5.0) {
+      let best = 0;
+      let start = 0;
+      let sum = 0;
+      let count = 0;
+
+      for (let end = 0; end < rows.length; end++) {
+        const s = rows[end].speed;
+        if (s !== null && s >= 0) {
+          sum += s;
+          count++;
+        }
+        while (start < end && (rows[end].t_s - rows[start].t_s) > windowSec) {
+          const sOld = rows[start].speed;
+          if (sOld !== null && sOld >= 0) {
+            sum -= sOld;
+            count--;
+          }
+          start++;
+        }
+        if (count > 0 && (rows[end].t_s - rows[start].t_s) >= windowSec * 0.5) {
+          const avg = sum / count;
+          if (avg > best) best = avg;
+        }
+      }
+      return best;
+    }
+
     function parseTelemetryCsv(text, filename) {
       const raw = Papa.parse(text.trim(), { skipEmptyLines: true }).data;
       if (!raw || raw.length === 0) {
         throw new Error("Empty CSV file.");
       }
 
-      // Detect whether first row is a text header
       const firstRow = raw[0];
       const hasHeader = firstRow.some((cell) => {
         const s = String(cell).trim();
@@ -429,8 +764,6 @@
       let rows = [];
 
       if (!hasHeader && colCount >= 13) {
-        // Legacy 13-column SailTrack format (matches 20261018_1208.csv)
-        // ts_ms, roll, pitch, yaw, ax, ay, az, lat, lon, speed, course, sats, utc_time
         schema = "SailTrack Legacy 13-col";
         rows = raw.map((r) => ({
           t_ms: toNum(r[0]),
@@ -451,7 +784,6 @@
           tempC: null
         }));
       } else if (!hasHeader && colCount === 6) {
-        // 6-column GPS-only format
         schema = "SailTrack GPS-Only 6-col";
         rows = raw.map((r) => ({
           t_ms: toNum(r[0]),
@@ -468,7 +800,6 @@
           tempC: null
         }));
       } else {
-        // Headered CSV (supports future schema versioning with HDOP, BattV, TempC)
         const headers = firstRow.map((h) => String(h).trim().toLowerCase());
         schema = `Headered CSV (${colCount} cols)`;
         const idx = (names) => headers.findIndex((h) => names.includes(h));
@@ -510,12 +841,36 @@
         }));
       }
 
-      // Filter completely broken rows
       rows = rows.filter((r) => r.t_ms !== null);
       const t0 = rows.length ? rows[0].t_ms : 0;
-      rows.forEach((r) => { r.t_s = (r.t_ms - t0) / 1000; });
 
-      // Compute summary stats
+      // Store rowIndex on every row so map, slider, and charts share the exact same index
+      rows.forEach((r, i) => {
+        r.idx = i;
+        r.t_s = (r.t_ms - t0) / 1000;
+      });
+
+      // Find the FIRST valid UTC time in the file so we never start at 00:00:00 / 12:00:00
+      let anchorUtcMs = null;
+      let anchorTs = 0;
+      for (let i = 0; i < rows.length; i++) {
+        const ms = parseUtcToRefMs(rows[i].utc);
+        if (ms !== null) {
+          anchorUtcMs = ms;
+          anchorTs = rows[i].t_s;
+          break;
+        }
+      }
+
+      const hasUtc = anchorUtcMs !== null;
+      const baseMs = hasUtc ? (anchorUtcMs - anchorTs * 1000) : new Date(2000, 0, 1, 0, 0, 0, 0).getTime();
+
+      rows.forEach((r) => {
+        const parsedMs = hasUtc ? parseUtcToRefMs(r.utc) : null;
+        r.xMs = parsedMs !== null ? parsedMs : (baseMs + r.t_s * 1000);
+        r.xVal = refMsToPlotlyStr(r.xMs);
+      });
+
       const validGps = rows.filter(
         (r) => r.lat !== null && r.lon !== null && Math.abs(r.lat) > 0.001 && Math.abs(r.lon) > 0.001
       );
@@ -526,28 +881,28 @@
           validGps[i - 1].lat, validGps[i - 1].lon,
           validGps[i].lat, validGps[i].lon
         );
-        if (d < 200) distM += d; // ignore single-sample teleport spikes
+        if (d < 200) distM += d;
       }
 
       const speeds = validGps.map((r) => r.speed).filter((s) => s !== null && s >= 0);
       const maxSpeed = speeds.length ? Math.max(...speeds) : 0;
+      const peak5s = computePeakRollingSpeed(validGps, 5.0);
       const moving = speeds.filter((s) => s > 0.5);
       const avgMoving = moving.length ? moving.reduce((a, b) => a + b, 0) / moving.length : 0;
-      const rolls = rows.map((r) => r.roll).filter((v) => v !== null);
-      const maxRoll = rolls.length ? Math.max(...rolls.map(Math.abs)) : null;
       const durationS = rows.length ? rows[rows.length - 1].t_s : 0;
 
       return {
         filename,
         schema,
+        hasUtc,
         rows,
         validGps,
         stats: {
           maxSpeed,
+          peak5s,
           avgMoving,
           distKm: distM / 1000,
           durationS,
-          maxRoll,
           gpsCount: validGps.length,
           totalCount: rows.length
         }
@@ -555,7 +910,7 @@
     }
 
     // =========================================================================
-    // RENDERING
+    // HELPERS
     // =========================================================================
     function speedColor(speed, maxSpeed) {
       if (!maxSpeed || maxSpeed <= 0) return "#38bdf8";
@@ -571,12 +926,326 @@
       const mins = Math.floor((s % 3600) / 60);
       const secs = Math.floor(s % 60);
       return hrs > 0
-        ? `${hrs}h ${String(mins).padStart(2, "0")}m`
+        ? `${hrs}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`
         : `${mins}m ${String(secs).padStart(2, "0")}s`;
     }
 
+    function findNearestIndexByTime(rows, targetTimeS) {
+      let lo = 0, hi = rows.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (rows[mid].t_s < targetTimeS) lo = mid + 1;
+        else hi = mid;
+      }
+      if (lo > 0 && Math.abs(rows[lo - 1].t_s - targetTimeS) < Math.abs(rows[lo].t_s - targetTimeS)) {
+        return lo - 1;
+      }
+      return lo;
+    }
+
+    function getActiveChartIds() {
+      const ids = ["speedChart", "imuChart", "accelChart"];
+      if (document.getElementById("extraCard").style.display !== "none") {
+        ids.push("extraChart");
+      }
+      return ids;
+    }
+
+    function calcStats(values) {
+      const valid = values.filter((v) => v !== null && Number.isFinite(v));
+      if (!valid.length) return null;
+      let min = valid[0], max = valid[0], sum = 0;
+      for (let i = 0; i < valid.length; i++) {
+        const v = valid[i];
+        if (v < min) min = v;
+        if (v > max) max = v;
+        sum += v;
+      }
+      return { min, max, avg: sum / valid.length };
+    }
+
+    function fmtNum(v, decimals = 1) {
+      return v !== null && Number.isFinite(v) ? v.toFixed(decimals) : "—";
+    }
+
+    // =========================================================================
+    // CORNER BADGES & WINDOW STATS
+    // =========================================================================
+    function updateCornerBadges(r) {
+      const speedBadge = document.getElementById("speedBadge");
+      speedBadge.textContent = `Spd: ${fmtNum(r.speed, 2)} kts  |  Sats: ${r.sats ?? "—"}`;
+      speedBadge.classList.add("visible");
+
+      const imuBadge = document.getElementById("imuBadge");
+      imuBadge.textContent = `Roll: ${fmtNum(r.roll, 1)}°  |  Pitch: ${fmtNum(r.pitch, 1)}°`;
+      imuBadge.classList.add("visible");
+
+      const accelBadge = document.getElementById("accelBadge");
+      accelBadge.textContent = `aX: ${fmtNum(r.ax, 2)}  aY: ${fmtNum(r.ay, 2)}  aZ: ${fmtNum(r.az, 2)}`;
+      accelBadge.classList.add("visible");
+
+      if (document.getElementById("extraCard").style.display !== "none") {
+        const parts = [];
+        if (r.battV !== null) parts.push(`Batt: ${r.battV.toFixed(2)}V`);
+        if (r.tempC !== null) parts.push(`Temp: ${r.tempC.toFixed(1)}°C`);
+        if (r.hdop !== null) parts.push(`HDOP: ${r.hdop.toFixed(2)}`);
+        const extraBadge = document.getElementById("extraBadge");
+        extraBadge.textContent = parts.join("  |  ") || "—";
+        extraBadge.classList.add("visible");
+      }
+    }
+
+    function updateWindowStats(minMs, maxMs) {
+      if (!activeSession || !activeSession.rows.length) return;
+      const rows = activeSession.rows;
+      const win = (minMs !== null && maxMs !== null)
+        ? rows.filter((r) => r.xMs >= minMs && r.xMs <= maxMs)
+        : rows;
+
+      if (!win.length) return;
+
+      const sSpd = calcStats(win.map((r) => r.speed));
+      const speedStatsEl = document.getElementById("speedStats");
+      speedStatsEl.textContent = sSpd
+        ? `Window Spd — Min: ${sSpd.min.toFixed(2)} | Avg: ${sSpd.avg.toFixed(2)} | Max: ${sSpd.max.toFixed(2)} kts`
+        : "Window Spd — no data";
+      speedStatsEl.classList.add("visible");
+
+      const sRoll = calcStats(win.map((r) => r.roll));
+      const imuStatsEl = document.getElementById("imuStats");
+      imuStatsEl.textContent = sRoll
+        ? `Window Roll — Min: ${sRoll.min.toFixed(1)}° | Avg: ${sRoll.avg.toFixed(1)}° | Max: ${sRoll.max.toFixed(1)}°`
+        : "Window Roll — no data";
+      imuStatsEl.classList.add("visible");
+
+      const sAz = calcStats(win.map((r) => r.az));
+      const accelStatsEl = document.getElementById("accelStats");
+      accelStatsEl.textContent = sAz
+        ? `Window aZ — Min: ${sAz.min.toFixed(2)} | Avg: ${sAz.avg.toFixed(2)} | Max: ${sAz.max.toFixed(2)}`
+        : "Window aZ — no data";
+      accelStatsEl.classList.add("visible");
+
+      const extraCard = document.getElementById("extraCard");
+      if (extraCard.style.display !== "none") {
+        const sBatt = calcStats(win.map((r) => r.battV));
+        const extraStatsEl = document.getElementById("extraStats");
+        extraStatsEl.textContent = sBatt
+          ? `Window Batt — Min: ${sBatt.min.toFixed(2)}V | Avg: ${sBatt.avg.toFixed(2)}V | Max: ${sBatt.max.toFixed(2)}V`
+          : `Window: ${win.length} rows`;
+        extraStatsEl.classList.add("visible");
+      }
+    }
+
+    // =========================================================================
+    // SHAPES BUILDER (Crosshair + Maneuver Markers)
+    // =========================================================================
+    function buildChartShapesAndAnnotations(cursorXVal) {
+      const shapes = [];
+      const annotations = [];
+
+      for (const m of maneuverMarkers) {
+        shapes.push({
+          type: "line",
+          x0: m.xVal, x1: m.xVal,
+          y0: 0, y1: 1,
+          yref: "paper",
+          line: { color: "#f59e0b", width: 1.5, dash: "dot" }
+        });
+        annotations.push({
+          x: m.xVal,
+          y: 1.0,
+          yref: "paper",
+          text: m.label,
+          showarrow: false,
+          yanchor: "bottom",
+          font: { color: "#f59e0b", size: 10 },
+          bgcolor: "rgba(11,17,32,0.75)",
+          borderpad: 2
+        });
+      }
+
+      if (cursorXVal !== null) {
+        shapes.push({
+          type: "line",
+          x0: cursorXVal, x1: cursorXVal,
+          y0: 0, y1: 1,
+          yref: "paper",
+          line: { color: "#ffffff", width: 1.5, dash: "dash" }
+        });
+      }
+
+      return { shapes, annotations };
+    }
+
+    // =========================================================================
+    // SYNCED CURSOR / TIMELINE SCRUBBING
+    // =========================================================================
+    function stopPlayback() {
+      if (playRafId !== null) {
+        cancelAnimationFrame(playRafId);
+        playRafId = null;
+      }
+      document.getElementById("playBtn").textContent = "▶ Play";
+    }
+
+    function togglePlayback() {
+      if (!activeSession || !activeSession.rows.length) return;
+      if (playRafId !== null) {
+        stopPlayback();
+        return;
+      }
+      playTimeS = activeSession.rows[currentIdx].t_s;
+      if (currentIdx >= activeSession.rows.length - 1) {
+        playTimeS = activeSession.rows[0].t_s;
+      }
+      playLastFrameMs = performance.now();
+      document.getElementById("playBtn").textContent = "⏸ Pause";
+
+      const maxTimeS = activeSession.rows[activeSession.rows.length - 1].t_s;
+      function tick(nowMs) {
+        if (playRafId === null || !activeSession) return;
+        const dtRealS = (nowMs - playLastFrameMs) / 1000;
+        playLastFrameMs = nowMs;
+
+        const speedMult = Number(document.getElementById("speedSelect").value) || 1;
+        playTimeS += dtRealS * speedMult;
+
+        if (playTimeS >= maxTimeS) {
+          setActiveTimeIndex(activeSession.rows.length - 1);
+          stopPlayback();
+          return;
+        }
+
+        const nextIdx = findNearestIndexByTime(activeSession.rows, playTimeS);
+        if (nextIdx !== currentIdx) {
+          setActiveTimeIndex(nextIdx);
+        }
+        playRafId = requestAnimationFrame(tick);
+      }
+
+      playRafId = requestAnimationFrame(tick);
+    }
+
+    function setActiveTimeIndex(idx, moveMarker = true) {
+      if (!activeSession || !activeSession.rows.length) return;
+      idx = Math.max(0, Math.min(activeSession.rows.length - 1, idx));
+      currentIdx = idx;
+      const r = activeSession.rows[idx];
+      if (playRafId === null) {
+        playTimeS = r.t_s;
+      }
+
+      document.getElementById("timeSlider").value = idx;
+
+      const spdStr = r.speed !== null ? `${r.speed.toFixed(2)} kts` : "—";
+      const rollStr = r.roll !== null ? `${r.roll.toFixed(1)}°` : "—";
+      const pitchStr = r.pitch !== null ? `${r.pitch.toFixed(1)}°` : "—";
+      const satsStr = r.sats !== null ? r.sats : "—";
+      const timeStr = r.utc ? `${r.utc} UTC` : formatDuration(r.t_s);
+
+      document.getElementById("timelineReadout").innerHTML =
+        `<span>t: <b>${timeStr}</b></span>` +
+        `<span>Spd: <b>${spdStr}</b></span>` +
+        `<span>Roll: <b>${rollStr}</b></span>` +
+        `<span>Pitch: <b>${pitchStr}</b></span>` +
+        `<span>Sats: <b>${satsStr}</b></span>`;
+
+      updateCornerBadges(r);
+
+      if (moveMarker && boatMarker && r.lat !== null && r.lon !== null && Math.abs(r.lat) > 0.001) {
+        boatMarker.setLatLng([r.lat, r.lon]);
+        boatMarker.setStyle({ fillColor: speedColor(r.speed ?? 0, activeSession.stats.maxSpeed) });
+      }
+
+      const { shapes, annotations } = buildChartShapesAndAnnotations(r.xVal);
+      getActiveChartIds().forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && el.data) {
+          Plotly.relayout(el, { shapes, annotations });
+        }
+      });
+    }
+
+    function bindChartEvents(chartId) {
+      const el = document.getElementById(chartId);
+      if (el.removeAllListeners) {
+        el.removeAllListeners("plotly_click");
+        el.removeAllListeners("plotly_relayout");
+      }
+
+      // Click any chart -> jump directly by exact row index (pointIndex)
+      el.on("plotly_click", (evt) => {
+        if (!activeSession || !evt.points || !evt.points.length) return;
+        const idx = evt.points[0].pointIndex;
+        if (typeof idx === "number" && idx >= 0 && idx < activeSession.rows.length) {
+          setActiveTimeIndex(idx);
+        }
+      });
+
+      // Linked X-axis zoom / pan sync + Window Stats recalculation
+      el.on("plotly_relayout", (evtData) => {
+        if (isSyncingZoom || !activeSession) return;
+
+        let newMin = null;
+        let newMax = null;
+        let isAutoRange = false;
+
+        if (evtData["xaxis.range[0]"] !== undefined && evtData["xaxis.range[1]"] !== undefined) {
+          newMin = evtData["xaxis.range[0]"];
+          newMax = evtData["xaxis.range[1]"];
+        } else if (Array.isArray(evtData["xaxis.range"])) {
+          newMin = evtData["xaxis.range"][0];
+          newMax = evtData["xaxis.range"][1];
+        } else if (evtData["xaxis.autorange"] === true) {
+          isAutoRange = true;
+        } else {
+          return;
+        }
+
+        const fullMin = activeSession.rows[0].xVal;
+        const fullMax = activeSession.rows[activeSession.rows.length - 1].xVal;
+
+        isSyncingZoom = true;
+        const update = isAutoRange
+          ? { "xaxis.range": [fullMin, fullMax] }
+          : { "xaxis.range": [newMin, newMax] };
+
+        const promises = getActiveChartIds()
+          .filter((id) => id !== chartId)
+          .map((id) => {
+            const target = document.getElementById(id);
+            return target && target.data ? Plotly.relayout(target, update) : Promise.resolve();
+          });
+
+        Promise.all(promises).finally(() => {
+          isSyncingZoom = false;
+        });
+
+        const minMs = isAutoRange ? null : Date.parse(newMin);
+        const maxMs = isAutoRange ? null : Date.parse(newMax);
+        updateWindowStats(
+          Number.isFinite(minMs) ? minMs : null,
+          Number.isFinite(maxMs) ? maxMs : null
+        );
+      });
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
     function renderSession(session) {
-      // Status & stats
+      stopPlayback();
+      activeSession = session;
+      maneuverMarkers = [];
+
+      document.getElementById("dropzone").style.display = "none";
+
+      const tlBar = document.getElementById("timelineBar");
+      tlBar.classList.add("visible");
+      const slider = document.getElementById("timeSlider");
+      slider.max = Math.max(0, session.rows.length - 1);
+      slider.value = 0;
+
       document.getElementById("sessionStatus").textContent =
         `Loaded ${session.filename} — ${session.stats.totalCount.toLocaleString()} rows (${session.stats.gpsCount.toLocaleString()} valid GPS fixes)`;
       const badge = document.getElementById("schemaBadge");
@@ -584,21 +1253,20 @@
       badge.style.display = "inline-block";
 
       document.getElementById("statMaxSpeed").innerHTML = `${session.stats.maxSpeed.toFixed(2)}<span class="stat-unit">kts</span>`;
+      document.getElementById("statPeak5s").innerHTML = `${session.stats.peak5s.toFixed(2)}<span class="stat-unit">kts</span>`;
       document.getElementById("statAvgSpeed").innerHTML = `${session.stats.avgMoving.toFixed(2)}<span class="stat-unit">kts</span>`;
       document.getElementById("statDistance").innerHTML = `${session.stats.distKm.toFixed(2)}<span class="stat-unit">km</span>`;
       document.getElementById("statDuration").textContent = formatDuration(session.stats.durationS);
-      document.getElementById("statMaxRoll").innerHTML =
-        session.stats.maxRoll !== null ? `${session.stats.maxRoll.toFixed(1)}<span class="stat-unit">deg</span>` : "—";
       document.getElementById("statGpsCount").textContent = session.stats.gpsCount.toLocaleString();
 
-      // Map
+      // Map — click any segment jumps directly to its exact row.idx
       trackGroup.clearLayers();
       const gps = session.validGps;
+      boatMarker = null;
+
       if (gps.length > 1) {
-        // Draw colored segments (downsample slightly if huge so browser stays snappy)
-        const step = Math.max(1, Math.floor(gps.length / 2500));
-        for (let i = step; i < gps.length; i += step) {
-          const p1 = gps[i - step];
+        for (let i = 1; i < gps.length; i++) {
+          const p1 = gps[i - 1];
           const p2 = gps[i];
           const spd = p2.speed ?? 0;
           L.polyline(
@@ -612,34 +1280,56 @@
               `Sats: ${p2.sats ?? "—"}`,
               { sticky: true }
             )
+            .on("click", () => {
+              setActiveTimeIndex(p2.idx);
+            })
             .addTo(trackGroup);
         }
 
-        // Start & End markers
         L.circleMarker([gps[0].lat, gps[0].lon], { radius: 6, color: "#22c55e", fillOpacity: 1 })
           .bindTooltip("Start").addTo(trackGroup);
         L.circleMarker([gps[gps.length - 1].lat, gps[gps.length - 1].lon], { radius: 6, color: "#ef4444", fillOpacity: 1 })
           .bindTooltip("End").addTo(trackGroup);
 
+        boatMarker = L.circleMarker([gps[0].lat, gps[0].lon], {
+          radius: 7,
+          color: "#ffffff",
+          weight: 2.5,
+          fillColor: speedColor(gps[0].speed ?? 0, session.stats.maxSpeed),
+          fillOpacity: 1
+        }).addTo(trackGroup);
+
         map.fitBounds(trackGroup.getBounds(), { padding: [24, 24] });
       }
 
-      // Plotly theme
+      const xVals = session.rows.map((r) => r.xVal);
+      const xRange = xVals.length ? [xVals[0], xVals[xVals.length - 1]] : undefined;
+      const xAxisTitle = session.hasUtc ? "GPS Time (UTC)" : "Elapsed Time (HH:MM:SS)";
+
       const baseLayout = {
         paper_bgcolor: "rgba(0,0,0,0)",
         plot_bgcolor: "rgba(0,0,0,0)",
-        font: { color: "#cbd5e1", size: 11 },
-        margin: { l: 48, r: 42, t: 18, b: 38 },
-        xaxis: { title: "Elapsed Time (s)", gridcolor: "#1e293b" },
+        font: { color: "#e2e8f0", size: 11 },
+        margin: { l: 48, r: 42, t: 32, b: 44 },
+        hovermode: "x unified",
+        hoverlabel: {
+          bgcolor: "#0f172a",
+          bordercolor: "#38bdf8",
+          font: { color: "#f8fafc", size: 12, family: "ui-monospace, SFMono-Regular, Menlo, monospace" }
+        },
+        xaxis: {
+          title: xAxisTitle,
+          type: "date",
+          tickformat: "%H:%M:%S",
+          range: xRange,
+          gridcolor: "#1e293b"
+        },
         legend: { orientation: "h", y: 1.12 }
       };
 
-      const t = session.rows.map((r) => r.t_s);
-
-      // Speed & Satellites chart
       Plotly.newPlot("speedChart", [
         {
-          x: t,
+          x: xVals,
           y: session.rows.map((r) => r.speed),
           name: "Speed (kts)",
           type: "scatter",
@@ -647,7 +1337,7 @@
           line: { color: "#38bdf8", width: 1.8 }
         },
         {
-          x: t,
+          x: xVals,
           y: session.rows.map((r) => r.sats),
           name: "Satellites",
           yaxis: "y2",
@@ -659,28 +1349,25 @@
         ...baseLayout,
         yaxis: { title: "Speed (kts)", gridcolor: "#1e293b" },
         yaxis2: { title: "Sats", overlaying: "y", side: "right", showgrid: false }
-      }, { responsive: true });
+      }, { responsive: true }).then(() => bindChartEvents("speedChart"));
 
-      // Roll & Pitch chart
       Plotly.newPlot("imuChart", [
-        { x: t, y: session.rows.map((r) => r.roll), name: "Roll / Heel (°)", type: "scatter", mode: "lines", line: { color: "#f59e0b", width: 1.3 } },
-        { x: t, y: session.rows.map((r) => r.pitch), name: "Pitch (°)", type: "scatter", mode: "lines", line: { color: "#a78bfa", width: 1.3 } }
+        { x: xVals, y: session.rows.map((r) => r.roll), name: "Roll / Heel (°)", type: "scatter", mode: "lines", line: { color: "#f59e0b", width: 1.3 } },
+        { x: xVals, y: session.rows.map((r) => r.pitch), name: "Pitch (°)", type: "scatter", mode: "lines", line: { color: "#a78bfa", width: 1.3 } }
       ], {
         ...baseLayout,
         yaxis: { title: "Degrees (°)", gridcolor: "#1e293b" }
-      }, { responsive: true });
+      }, { responsive: true }).then(() => bindChartEvents("imuChart"));
 
-      // Acceleration chart
       Plotly.newPlot("accelChart", [
-        { x: t, y: session.rows.map((r) => r.ax), name: "aX", type: "scatter", mode: "lines", line: { color: "#ef4444", width: 1.1 } },
-        { x: t, y: session.rows.map((r) => r.ay), name: "aY", type: "scatter", mode: "lines", line: { color: "#22c55e", width: 1.1 } },
-        { x: t, y: session.rows.map((r) => r.az), name: "aZ", type: "scatter", mode: "lines", line: { color: "#38bdf8", width: 1.1 } }
+        { x: xVals, y: session.rows.map((r) => r.ax), name: "aX", type: "scatter", mode: "lines", line: { color: "#ef4444", width: 1.1 } },
+        { x: xVals, y: session.rows.map((r) => r.ay), name: "aY", type: "scatter", mode: "lines", line: { color: "#22c55e", width: 1.1 } },
+        { x: xVals, y: session.rows.map((r) => r.az), name: "aZ", type: "scatter", mode: "lines", line: { color: "#38bdf8", width: 1.1 } }
       ], {
         ...baseLayout,
         yaxis: { title: "Accel", gridcolor: "#1e293b" }
-      }, { responsive: true });
+      }, { responsive: true }).then(() => bindChartEvents("accelChart"));
 
-      // Extra diagnostics (only shown if BattV, TempC, or HDOP exist)
       const hasBatt = session.rows.some((r) => r.battV !== null);
       const hasTemp = session.rows.some((r) => r.tempC !== null);
       const hasHdop = session.rows.some((r) => r.hdop !== null);
@@ -689,13 +1376,18 @@
       if (hasBatt || hasTemp || hasHdop) {
         extraCard.style.display = "flex";
         const traces = [];
-        if (hasBatt) traces.push({ x: t, y: session.rows.map((r) => r.battV), name: "BattV (V)", line: { color: "#22c55e" } });
-        if (hasTemp) traces.push({ x: t, y: session.rows.map((r) => r.tempC), name: "TempC (°C)", line: { color: "#f97316" } });
-        if (hasHdop) traces.push({ x: t, y: session.rows.map((r) => r.hdop), name: "HDOP", line: { color: "#38bdf8" } });
-        Plotly.newPlot("extraChart", traces, { ...baseLayout, yaxis: { gridcolor: "#1e293b" } }, { responsive: true });
+        if (hasBatt) traces.push({ x: xVals, y: session.rows.map((r) => r.battV), name: "BattV (V)", line: { color: "#22c55e" } });
+        if (hasTemp) traces.push({ x: xVals, y: session.rows.map((r) => r.tempC), name: "TempC (°C)", line: { color: "#f97316" } });
+        if (hasHdop) traces.push({ x: xVals, y: session.rows.map((r) => r.hdop), name: "HDOP", line: { color: "#38bdf8" } });
+        Plotly.newPlot("extraChart", traces, { ...baseLayout, yaxis: { gridcolor: "#1e293b" } }, { responsive: true })
+          .then(() => bindChartEvents("extraChart"));
       } else {
         extraCard.style.display = "none";
       }
+
+      const firstGpsIdx = session.rows.findIndex((r) => r.lat !== null && Math.abs(r.lat) > 0.001);
+      updateWindowStats(null, null);
+      setActiveTimeIndex(firstGpsIdx >= 0 ? firstGpsIdx : 0);
     }
 
     function addAndSelectSession(text, filename) {
@@ -758,6 +1450,7 @@
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       initMap();
+      initPanelDragAndResize();
       loadRepoFileList();
 
       document.getElementById("repoFileSelect").addEventListener("change", async (e) => {
@@ -773,6 +1466,65 @@
       document.getElementById("sessionSelect").addEventListener("change", (e) => {
         const s = sessions.get(e.target.value);
         if (s) renderSession(s);
+      });
+
+      document.getElementById("timeSlider").addEventListener("input", (e) => {
+        setActiveTimeIndex(Number(e.target.value));
+      });
+
+      document.getElementById("addMarkerBtn").addEventListener("click", () => {
+        if (!activeSession || !activeSession.rows.length) return;
+        const row = activeSession.rows[currentIdx];
+        const defaultLabel = `M${maneuverMarkers.length + 1}`;
+        const label = prompt("Marker label (e.g., Tack, Gybe, Takeoff):", defaultLabel);
+        if (label === null) return;
+        maneuverMarkers.push({ xVal: row.xVal, t_s: row.t_s, label: label.trim() || defaultLabel });
+        setActiveTimeIndex(currentIdx);
+      });
+
+      document.getElementById("clearMarkersBtn").addEventListener("click", () => {
+        maneuverMarkers = [];
+        setActiveTimeIndex(currentIdx);
+      });
+
+      document.getElementById("resetZoomBtn").addEventListener("click", () => {
+        if (!activeSession || !activeSession.rows.length) return;
+        const fullMin = activeSession.rows[0].xVal;
+        const fullMax = activeSession.rows[activeSession.rows.length - 1].xVal;
+        isSyncingZoom = true;
+        const promises = getActiveChartIds().map((id) => {
+          const el = document.getElementById(id);
+          return el && el.data ? Plotly.relayout(el, { "xaxis.range": [fullMin, fullMax] }) : Promise.resolve();
+        });
+        Promise.all(promises).finally(() => {
+          isSyncingZoom = false;
+          updateWindowStats(null, null);
+        });
+      });
+
+      document.getElementById("playBtn").addEventListener("click", togglePlayback);
+
+      // Keyboard controls: Space = Play/Pause, Left/Right = step row (Shift = 10 rows)
+      window.addEventListener("keydown", (e) => {
+        if (!activeSession || !activeSession.rows.length) return;
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" && e.target.type !== "range") return;
+        if (tag === "textarea" || tag === "select") return;
+
+        if (e.code === "Space") {
+          e.preventDefault();
+          togglePlayback();
+        } else if (e.code === "ArrowRight") {
+          e.preventDefault();
+          stopPlayback();
+          const step = e.shiftKey ? 10 : 1;
+          setActiveTimeIndex(currentIdx + step);
+        } else if (e.code === "ArrowLeft") {
+          e.preventDefault();
+          stopPlayback();
+          const step = e.shiftKey ? 10 : 1;
+          setActiveTimeIndex(currentIdx - step);
+        }
       });
 
       const handleFiles = (fileList) => {
